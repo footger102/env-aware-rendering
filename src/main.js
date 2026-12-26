@@ -1,9 +1,9 @@
 import './style.css';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark';
 import { furnitureCatalog, scenePreset } from './scene-config.js';
+import { createWalkControls } from './walk-controls.js';
 
 const viewport = document.querySelector('#viewport');
 const status = document.querySelector('#scene-status');
@@ -27,7 +27,7 @@ const placedFurniture = new Map();
 let scene;
 let camera;
 let renderer;
-let controls;
+let walkControls;
 let spark;
 let room;
 let groundY = 0;
@@ -47,9 +47,9 @@ let shadowTexture;
 
 function requestRender() {
   if (renderFrame) return;
-  renderFrame = requestAnimationFrame(() => {
+  renderFrame = requestAnimationFrame((time) => {
     renderFrame = 0;
-    if (controls?.enabled) controls.update();
+    walkControls?.update(time);
     if (renderer && scene && camera) renderer.render(scene, camera);
   });
 }
@@ -71,7 +71,7 @@ function updateRange(input, suffix = '') {
 
 function setMode(nextMode) {
   mode = nextMode;
-  controls.enabled = mode === 'view';
+  walkControls?.setEnabled(mode === 'view');
   modeViewButton.setAttribute('aria-pressed', String(mode === 'view'));
   modeEditButton.setAttribute('aria-pressed', String(mode !== 'view'));
   document.body.dataset.mode = mode;
@@ -81,7 +81,7 @@ function setMode(nextMode) {
   } else if (mode === 'edit') {
     setStatus('가구를 선택해 드래그하면 바닥에서 이동합니다.');
   } else {
-    setStatus('둘러보기 모드 · 드래그로 시점을 회전합니다.');
+    setStatus('장면을 클릭한 뒤 WASD로 이동 · 드래그로 시점 전환');
   }
   requestRender();
 }
@@ -473,6 +473,7 @@ function setupFurnitureEvents(ambientLight, keyLight) {
   modeViewButton.addEventListener('click', () => {
     clearPreview();
     setMode('view');
+    renderer.domElement.focus({ preventScroll: true });
   });
   modeEditButton.addEventListener('click', () => {
     if (selectedItem) setMode('edit');
@@ -481,7 +482,10 @@ function setupFurnitureEvents(ambientLight, keyLight) {
   document.querySelector('#delete-selected').addEventListener('click', deleteSelected);
   document.querySelector('#clear-all').addEventListener('click', clearAllFurniture);
   document.querySelector('#reset-light').addEventListener('click', () => applyLightingDefaults(ambientLight, keyLight));
-  document.querySelector('#reset-view').addEventListener('click', () => controls.reset());
+  document.querySelector('#reset-view').addEventListener('click', () => {
+    walkControls.reset();
+    if (mode === 'view') renderer.domElement.focus({ preventScroll: true });
+  });
 
   rotationInput.addEventListener('input', () => {
     if (!selectedItem) return;
@@ -519,19 +523,12 @@ async function startScene() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.setAttribute('aria-label', '실내 장면 둘러보기');
+  renderer.domElement.setAttribute('aria-describedby', 'scene-status');
   viewport.append(renderer.domElement);
 
   scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
-  camera.position.set(3, 2.7, 5);
-
-  controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  controls.enablePan = false;
-  controls.minDistance = 1.4;
-  controls.maxDistance = 18;
-  controls.maxPolarAngle = Math.PI * 0.49;
-  controls.addEventListener('change', requestRender);
+  camera = new THREE.PerspectiveCamera(58, 1, 0.05, 100);
 
   spark = new SparkRenderer({
     renderer,
@@ -587,12 +584,11 @@ async function startScene() {
 
   camera.near = Math.max(0.015, maxDimension * 0.004);
   camera.far = maxDimension * 18;
-  camera.position.copy(roomCenter).add(new THREE.Vector3(maxDimension * 0.92, maxDimension * 0.64, maxDimension * 1.22));
-  controls.target.copy(roomCenter);
-  controls.minDistance = Math.max(0.8, maxDimension * 0.35);
-  controls.maxDistance = maxDimension * 4.2;
-  controls.update();
-  controls.saveState();
+  const { positionXZ, targetXZ, eyeHeight } = scenePreset.walkView;
+  const eyeY = groundY + eyeHeight;
+  camera.position.set(positionXZ[0], eyeY, positionXZ[1]);
+  camera.lookAt(targetXZ[0], eyeY - 0.22, targetXZ[1]);
+  walkControls = createWalkControls(camera, renderer.domElement, groundBounds, requestRender);
 
   document.querySelector('#splat-count').textContent = `원본 ${scenePreset.splatCount.toLocaleString('ko-KR')} splats · Y-up / m`;
   applyLightingDefaults(ambientLight, keyLight);
@@ -608,8 +604,6 @@ async function startScene() {
   });
   observer.observe(viewport);
   setMode('view');
-  setStatus('둘러보기 모드 · 카탈로그에서 가구를 골라 바닥에 배치하세요.');
-  requestRender();
 }
 
 startScene().catch((error) => {

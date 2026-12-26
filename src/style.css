@@ -55,6 +55,7 @@ h1 em { color: #9fd9c8; font-style: normal; }
 .viewport, .viewport canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .viewport canvas { cursor: grab; touch-action: none; }
 .viewport canvas:active { cursor: grabbing; }
+.viewport canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 body[data-mode='place'] .viewport canvas { cursor: crosshair; }
 body[data-mode='edit'] .viewport canvas { cursor: default; }
 .viewport-error { position: absolute; z-index: 10; inset: 40% 8%; text-align: center; color: #f0d4cb; line-height: 1.65; }

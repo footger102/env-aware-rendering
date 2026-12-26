@@ -5,6 +5,11 @@ export const scenePreset = {
   splatCount: 499_992,
   floorPadding: 0.08,
   floorHeightOffset: 0.035,
+  walkView: {
+    positionXZ: [0.2, -0.9],
+    targetXZ: [-0.9, -2.3],
+    eyeHeight: 1.55,
+  },
   lighting: {
     ambient: 0.72,
     direct: 1.8,
