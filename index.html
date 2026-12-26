@@ -4,88 +4,147 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0d1217" />
-    <title>Splat Light Lab — 3DGS 조명 실험</title>
+    <title>공간 조명 기반 가구 배치 · EnvAware Lab</title>
   </head>
   <body>
     <div class="shell">
       <header class="topbar">
-        <div class="brand"><span class="brand-mark" aria-hidden="true">✳</span> Splat Light Lab</div>
-        <span class="engine">Three.js <span aria-hidden="true">/</span> WebGL 2</span>
+        <a class="brand" href="#top" aria-label="EnvAware Lab 홈">
+          <span class="brand-mark" aria-hidden="true">E</span>
+          <span>EnvAware <b>Lab</b></span>
+        </a>
+        <span class="engine"><span class="engine-dot" aria-hidden="true"></span> THREE.JS <span>/</span> SPARK <span>/</span> WEBGL 2</span>
       </header>
 
-      <main>
+      <main id="top">
         <div class="intro">
-          <h1>3DGS 조명 실험</h1>
-          <p>광원의 위치와 색을 바꿔 가우시안 표면에 빛이 닿는 모습을 확인하세요.</p>
+          <div class="eyebrow">ENVIRONMENT-AWARE VIRTUAL PLACEMENT</div>
+          <h1>공간에 가구를 놓고,<br /><em>빛을 맞춰보세요.</em></h1>
+          <p>실내 3DGS 장면에 GLB 가구를 배치하고 공간에 맞춘 조명을 조절합니다.</p>
         </div>
 
         <div class="workspace">
           <section class="viewer" aria-labelledby="scene-title">
-            <div id="viewport" class="viewport" aria-label="광원이 비추는 가우시안 토러스 매듭"></div>
-            <div id="viewport-error" class="viewport-error" role="status" hidden></div>
+            <div id="viewport" class="viewport" aria-label="실내 3DGS 장면과 배치한 가구"></div>
+            <div id="viewport-error" class="viewport-error" role="alert" hidden></div>
             <div class="viewer-top">
-              <h2 id="scene-title" class="scene-label"><span aria-hidden="true"></span> 토러스 매듭</h2>
+              <div class="scene-heading">
+                <h2 id="scene-title" class="scene-label"><span aria-hidden="true"></span> 실내 스캔 샘플</h2>
+                <span class="sample-chip">3DGS · SAMPLE ROOM</span>
+              </div>
               <button id="reset-view" class="view-button" type="button"><span aria-hidden="true">↺</span> 시점 초기화</button>
             </div>
             <div class="viewer-bottom">
-              <span class="input-hint mouse-hint">드래그로 회전 <span aria-hidden="true">·</span> 스크롤로 확대</span>
-              <span class="input-hint touch-hint">드래그로 회전 <span aria-hidden="true">·</span> 두 손가락으로 확대</span>
+              <p id="scene-status" class="scene-status" role="status" aria-live="polite">실내 3DGS 장면을 준비하고 있습니다.</p>
               <span id="splat-count" class="splat-count"></span>
+            </div>
+            <div class="viewer-mode" aria-label="작업 모드">
+              <button id="mode-view" type="button" aria-pressed="true"><span aria-hidden="true">◉</span> 둘러보기</button>
+              <button id="mode-edit" type="button" aria-pressed="false"><span aria-hidden="true">⌖</span> 가구 편집</button>
             </div>
           </section>
 
-          <aside class="panel" aria-labelledby="panel-title">
-            <div class="panel-heading">
-              <span class="panel-icon" aria-hidden="true">☉</span>
-              <h2 id="panel-title">광원 설정</h2>
-            </div>
+          <aside class="panel" aria-label="가구와 조명 도구">
+            <section class="tool-section catalog-section" aria-labelledby="catalog-title">
+              <div class="section-heading">
+                <div>
+                  <span class="section-kicker">FURNITURE</span>
+                  <h2 id="catalog-title">가구 카탈로그</h2>
+                </div>
+                <span class="count-badge">03</span>
+              </div>
+              <p class="section-description">가구를 선택한 다음 바닥을 클릭해 배치하세요.</p>
+              <div id="furniture-catalog" class="furniture-catalog"></div>
+            </section>
 
-            <div class="mode-row">
-              <div>
-                <label for="relight">실시간 재조명</label>
-                <p id="relight-note">끄면 가우시안의 기본 색을 표시합니다.</p>
+            <section class="tool-section placed-section" aria-labelledby="placed-title">
+              <div class="section-heading compact-heading">
+                <div>
+                  <span class="section-kicker">IN SCENE</span>
+                  <h2 id="placed-title">배치한 가구</h2>
+                </div>
+                <button id="clear-all" class="text-button" type="button">모두 지우기</button>
               </div>
-              <input id="relight" class="switch" type="checkbox" role="switch" aria-describedby="relight-note" checked />
-            </div>
+              <div id="placed-list" class="placed-list">
+                <p class="empty-list">아직 배치한 가구가 없습니다.</p>
+              </div>
+            </section>
 
-            <div class="sliders">
-              <div class="control">
-                <div><label for="intensity">광원 세기</label><output id="intensity-output" for="intensity"></output></div>
-                <input id="intensity" type="range" min="0" max="10" step="0.1" value="5.4" />
+            <section id="selected-panel" class="tool-section selected-section" aria-labelledby="selected-title" hidden>
+              <div class="section-heading compact-heading">
+                <div>
+                  <span class="section-kicker">SELECTED OBJECT</span>
+                  <h2 id="selected-title">선택한 가구</h2>
+                </div>
+                <button id="delete-selected" class="icon-button danger-button" type="button" aria-label="선택한 가구 삭제">×</button>
               </div>
-              <div class="control">
-                <div><label for="azimuth">방위각</label><output id="azimuth-output" for="azimuth"></output></div>
-                <input id="azimuth" type="range" min="-180" max="180" step="1" value="-18" />
+              <div class="sliders object-sliders">
+                <div class="control">
+                  <div><label for="rotation">회전</label><output id="rotation-output" for="rotation"></output></div>
+                  <input id="rotation" type="range" min="-180" max="180" step="1" value="0" />
+                </div>
+                <div class="control">
+                  <div><label for="object-scale">크기</label><output id="object-scale-output" for="object-scale"></output></div>
+                  <input id="object-scale" type="range" min="0.55" max="1.5" step="0.01" value="1" />
+                </div>
               </div>
-              <div class="control">
-                <div><label for="height">광원 높이</label><output id="height-output" for="height"></output></div>
-                <input id="height" type="range" min="0.5" max="4.5" step="0.05" value="3.25" />
-              </div>
-            </div>
+            </section>
 
-            <fieldset class="colors">
-              <legend>광원 색</legend>
-              <div class="color-options">
-                <label class="color-option" style="--swatch: #ffbe7f">
-                  <input type="radio" name="light-color" value="#ffbe7f" checked />
-                  <span><i aria-hidden="true"></i> 따뜻한 빛</span>
-                </label>
-                <label class="color-option" style="--swatch: #fff5e5">
-                  <input type="radio" name="light-color" value="#fff5e5" />
-                  <span><i aria-hidden="true"></i> 중립광</span>
-                </label>
-                <label class="color-option" style="--swatch: #8facff">
-                  <input type="radio" name="light-color" value="#8facff" />
-                  <span><i aria-hidden="true"></i> 차가운 빛</span>
-                </label>
+            <section class="tool-section lighting-section" aria-labelledby="lighting-title">
+              <div class="section-heading">
+                <div>
+                  <span class="section-kicker">ROOM LIGHT PROFILE</span>
+                  <h2 id="lighting-title">공간 조명</h2>
+                </div>
+                <span class="light-badge"><i aria-hidden="true"></i> LIVE</span>
               </div>
-            </fieldset>
+              <p class="section-description">샘플 장면의 추정값으로 시작해 가구 조명을 조절합니다.</p>
 
-            <button id="reset-light" class="reset-button" type="button"><span aria-hidden="true">↺</span> 광원 초기화</button>
+              <div class="sliders light-sliders">
+                <div class="control">
+                  <div><label for="ambient">주변광 세기</label><output id="ambient-output" for="ambient"></output></div>
+                  <input id="ambient" type="range" min="0" max="1.5" step="0.01" value="0.72" />
+                </div>
+                <div class="control">
+                  <div><label for="direct">주광 세기</label><output id="direct-output" for="direct"></output></div>
+                  <input id="direct" type="range" min="0" max="4" step="0.05" value="1.8" />
+                </div>
+                <div class="control">
+                  <div><label for="azimuth">주광 방위</label><output id="azimuth-output" for="azimuth"></output></div>
+                  <input id="azimuth" type="range" min="0" max="360" step="1" value="225" />
+                </div>
+                <div class="control">
+                  <div><label for="elevation">주광 고도</label><output id="elevation-output" for="elevation"></output></div>
+                  <input id="elevation" type="range" min="8" max="85" step="1" value="42" />
+                </div>
+              </div>
+
+              <fieldset class="colors">
+                <legend>주광 색</legend>
+                <div class="color-options">
+                  <label class="color-option" style="--swatch: #ffbd7e">
+                    <input type="radio" name="key-color" value="#ffe3c2" checked />
+                    <span><i aria-hidden="true"></i> 따뜻한 빛</span>
+                  </label>
+                  <label class="color-option" style="--swatch: #fff5e6">
+                    <input type="radio" name="key-color" value="#fff5e6" />
+                    <span><i aria-hidden="true"></i> 중립광</span>
+                  </label>
+                  <label class="color-option" style="--swatch: #8facff">
+                    <input type="radio" name="key-color" value="#a9bdff" />
+                    <span><i aria-hidden="true"></i> 차가운 빛</span>
+                  </label>
+                </div>
+              </fieldset>
+              <button id="reset-light" class="reset-button" type="button"><span aria-hidden="true">↺</span> 조명 초기값 복원</button>
+            </section>
           </aside>
         </div>
 
-        <footer class="scene-note"><span aria-hidden="true">ⓘ</span> 절차적으로 생성한 가우시안에 직접광과 주변광을 적용합니다. 물체가 드리우는 그림자는 계산하지 않습니다.</footer>
+        <footer class="scene-note">
+          <span aria-hidden="true">ⓘ</span>
+          <p>가구에는 주변광과 방향광, 부드러운 접촉 그림자를 적용합니다. 샘플 3DGS 배경은 촬영 당시의 색과 조명을 유지합니다. 장면과 가구 출처는 <a href="/assets/ATTRIBUTION.md" target="_blank" rel="noreferrer">에셋 크레딧</a>에서 확인할 수 있습니다.</p>
+        </footer>
       </main>
     </div>
     <script type="module" src="/src/main.js"></script>

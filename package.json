@@ -8,6 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@sparkjsdev/spark": "^2.5.0",
     "three": "^0.180.0"
   },
   "devDependencies": {
