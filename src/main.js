@@ -515,7 +515,7 @@ function setupFurnitureEvents(ambientLight, keyLight) {
 
 async function startScene() {
   renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.65));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.0));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
