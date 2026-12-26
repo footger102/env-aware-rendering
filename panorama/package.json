@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --configLoader native --host 127.0.0.1",
     "build": "vite build --configLoader native",
-    "preview": "vite preview --configLoader native --host 127.0.0.1"
+    "preview": "vite preview --configLoader native --host 127.0.0.1",
+    "check:math": "node tools/check-math.mjs"
   },
   "dependencies": {
     "three": "0.180.0"

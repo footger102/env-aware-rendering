@@ -12,10 +12,18 @@ import {
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 export async function loadPanorama(scene, camera, url) {
-  const texture = await new HDRLoader().loadAsync(url);
-  texture.mapping = EquirectangularReflectionMapping;
-  texture.wrapS = RepeatWrapping;
-  texture.needsUpdate = true;
+  async function readTexture(path, fresh) {
+    const address = new URL(path, document.baseURI);
+    if (fresh) address.searchParams.set('measurement', crypto.randomUUID?.() ?? Date.now());
+    const started = performance.now();
+    const texture = await new HDRLoader().loadAsync(address.href);
+    texture.mapping = EquirectangularReflectionMapping;
+    texture.wrapS = RepeatWrapping;
+    texture.needsUpdate = true;
+    return { texture, ms: performance.now() - started };
+  }
+  let { texture, ms: initialMs } = await readTexture(url, false);
+  let latest = 0;
 
   // A single clip-space triangle samples the HDR directly. Scene.background
   // would cache a second copy as a large cubemap in WebGLRenderer r180.
@@ -67,6 +75,19 @@ export async function loadPanorama(scene, camera, url) {
 
   const yaw = new Euler();
   return {
+    initialMs,
+    async setSource(path, { fresh = false } = {}) {
+      const ticket = ++latest;
+      const next = await readTexture(path, fresh);
+      if (ticket !== latest) {
+        next.texture.dispose();
+        return null;
+      }
+      material.uniforms.panorama.value = next.texture;
+      texture.dispose();
+      texture = next.texture;
+      return next.ms;
+    },
     setHeading(degrees) {
       // Sample with the inverse rotation, matching Scene.environmentRotation.
       yaw.y = -MathUtils.degToRad(degrees);

@@ -137,8 +137,20 @@ body[data-mode='edit'] .viewport canvas { cursor: default; }
 .object-sliders { margin-top: 13px; }
 .light-sliders { margin: 16px 0 14px; }
 .select-control { display: block; margin: 10px 0 5px; color: #d4dfe4; font-size: 11px; }
-.lighting-section select, .shadow-section select { width: 100%; min-height: 33px; padding: 5px 8px; border: 1px solid #384852; border-radius: 7px; background: #19252c; color: #e3ecee; font-size: 11px; }
+.tool-section select { width: 100%; min-height: 33px; padding: 5px 8px; border: 1px solid #384852; border-radius: 7px; background: #19252c; color: #e3ecee; font-size: 11px; }
 .shadow-tuning > summary { cursor: pointer; color: var(--muted); font-size: 11px; }
+.data-table { width: 100%; border-collapse: collapse; margin-top: 8px; font: 10px var(--mono); font-variant-numeric: tabular-nums; }
+.data-table :is(th, td) { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+.data-table :first-child { text-align: left; }
+.perf-stats { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; font-size: 11px; color: var(--muted); margin: 14px 0 4px; }
+.perf-stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; color: #dfebe8; }
+.perf-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 7px; }
+.perf-results { max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.inline-disclosure { margin-top: 12px; }
+.inline-disclosure > summary { cursor: pointer; color: #d4dfe3; font-size: 11px; }
+.number-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.number-grid label { display: grid; gap: 4px; color: #d4dfe4; font-size: 11px; }
+.number-grid input { width: 100%; min-width: 0; padding: 5px 7px; border: 1px solid #384852; border-radius: 6px; background: #19252c; color: #e3ecee; }
 .furniture-detail { color: var(--muted); font-size: 10px; }
 .control > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .control label, .colors legend { color: #d4dfe1; font-size: 10px; font-weight: 650; }

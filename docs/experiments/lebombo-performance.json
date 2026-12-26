@@ -1,0 +1,105 @@
+{
+  "timestamp": "2026-12-26T14:37:41.538Z",
+  "browser": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+  "devicePixelRatio": 1,
+  "view": {
+    "yaw": 180,
+    "pitch": -17,
+    "fov": 64,
+    "yawAmplitude": 18
+  },
+  "scene": {
+    "floorHeight": 0,
+    "cameraY": 1.55,
+    "lighting": "hdr",
+    "shadows": "soft",
+    "exposure": 1
+  },
+  "measurement": {
+    "warmupMs": 500,
+    "sampleMs": 2000,
+    "modelRequestCache": "no-store"
+  },
+  "results": [
+    {
+      "config": {
+        "label": "기준",
+        "quality": "4k",
+        "ratio": 1,
+        "variant": "original"
+      },
+      "samples": 5,
+      "fps": 2.756187641254619,
+      "frameMs": 362.8199999999997,
+      "p95Ms": 386.70000000000437,
+      "cpuMs": 0.7599999997764826,
+      "calls": 7,
+      "triangles": 16181,
+      "width": 961,
+      "height": 703,
+      "backgroundMs": 924.4000000003725,
+      "modelMs": 136.30000000074506,
+      "modelBytes": 4530792
+    },
+    {
+      "config": {
+        "label": "배경 해상도",
+        "quality": "1k",
+        "ratio": 1,
+        "variant": "original"
+      },
+      "samples": 5,
+      "fps": 2.6583018767611333,
+      "frameMs": 376.1799999999988,
+      "p95Ms": 413.59999999999854,
+      "cpuMs": 0.7,
+      "calls": 7,
+      "triangles": 16181,
+      "width": 961,
+      "height": 703,
+      "backgroundMs": 643.9000000003725,
+      "modelMs": 136.30000000074506,
+      "modelBytes": 4530792
+    },
+    {
+      "config": {
+        "label": "픽셀 비율",
+        "quality": "4k",
+        "ratio": 0.75,
+        "variant": "original"
+      },
+      "samples": 8,
+      "fps": 3.8692203520990547,
+      "frameMs": 258.4499999999998,
+      "p95Ms": 280.1000000000058,
+      "cpuMs": 0.6874999997671694,
+      "calls": 7,
+      "triangles": 16181,
+      "width": 720,
+      "height": 527,
+      "backgroundMs": 2470.800000000745,
+      "modelMs": 136.30000000074506,
+      "modelBytes": 4530792
+    },
+    {
+      "config": {
+        "label": "모델 최적화",
+        "quality": "4k",
+        "ratio": 1,
+        "variant": "optimized"
+      },
+      "samples": 4,
+      "fps": 2.9396634085397126,
+      "frameMs": 340.1750000000011,
+      "p95Ms": 360.20000000000437,
+      "cpuMs": 0.7749999999068677,
+      "calls": 7,
+      "triangles": 10516,
+      "width": 961,
+      "height": 703,
+      "backgroundMs": 2395.5999999996275,
+      "modelMs": 453.1000000014901,
+      "modelBytes": 3571976
+    }
+  ]
+}

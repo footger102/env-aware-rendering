@@ -61,6 +61,23 @@
               </div>
               <p class="section-description">가구를 선택한 다음 바닥을 클릭해 배치하세요.</p>
               <div id="furniture-catalog" class="furniture-catalog"></div>
+              <details class="inline-disclosure">
+                <summary>파라미터로 가구 만들기</summary>
+                <form id="procedural-form">
+                  <label class="select-control" for="procedural-kind">종류</label>
+                  <select id="procedural-kind"><option value="table">테이블</option><option value="shelf">책장</option></select>
+                  <div class="number-grid">
+                    <label>폭 (m)<input id="procedural-width" type="number" min="0.3" max="2.4" step="0.01" value="1.1" required /></label>
+                    <label>높이 (m)<input id="procedural-height" type="number" min="0.3" max="2.2" step="0.01" value="0.75" required /></label>
+                    <label>깊이 (m)<input id="procedural-depth" type="number" min="0.2" max="1.5" step="0.01" value="0.55" required /></label>
+                    <label>부재 두께 (m)<input id="procedural-thickness" type="number" min="0.02" max="0.15" step="0.01" value="0.06" required /></label>
+                    <label id="procedural-shelf-control" hidden>내부 선반 수<input id="procedural-shelves" type="number" min="1" max="6" step="1" value="2" required /></label>
+                  </div>
+                  <label class="select-control" for="procedural-finish">마감 재질</label>
+                  <select id="procedural-finish"><option value="oak">목재</option><option value="paint">무광 도장</option><option value="metal">금속</option></select>
+                  <button id="procedural-place" class="reset-button" type="submit">생성하고 배치</button>
+                </form>
+              </details>
             </section>
 
             <section class="tool-section lighting-section" aria-labelledby="lighting-title">
@@ -69,6 +86,7 @@
               <select id="lighting-mode">
                 <option value="hdr">HDR 환경 조명</option>
                 <option value="conventional">일반 조명 · 주변광 + 방향광</option>
+                <option value="sh" disabled>SH 확산광 · 9개 계수</option>
               </select>
               <p id="lighting-status" class="section-description" aria-live="polite">HDR 환경광을 준비하는 중…</p>
               <div class="sliders light-sliders">
@@ -118,8 +136,40 @@
                   </div>
                 </fieldset>
               </div>
+              <div id="sh-controls" hidden>
+                <label class="select-control" for="sh-method">SH 투영 방식</label>
+                <select id="sh-method">
+                  <option value="sh">직접 구현 · 정확한 입체각 가중치</option>
+                  <option value="reference">Three.js r180 · 중심 근사</option>
+                </select>
+                <p id="sh-comparison" class="section-description"></p>
+                <label class="toggle-control"><input id="show-probe" type="checkbox" /> 방사조도 구체 표시</label>
+                <details class="shadow-tuning">
+                  <summary>파노라마 좌표의 RGB 계수</summary>
+                  <table class="data-table">
+                    <thead><tr><th scope="col">기저</th><th scope="col">R</th><th scope="col">G</th><th scope="col">B</th></tr></thead>
+                    <tbody id="sh-coefficients"></tbody>
+                  </table>
+                </details>
+              </div>
               <label class="toggle-control"><input id="show-materials" type="checkbox" /> 비교용 재질 구체 표시</label>
               <p id="material-legend" class="section-description" hidden>초기 시점에서 왼쪽부터 확산 재질, 거친 금속, 매끄러운 금속입니다.</p>
+              <details class="inline-disclosure">
+                <summary>고급 셰이더 · Cook–Torrance</summary>
+                <label class="toggle-control"><input id="show-brdf" type="checkbox" /> 별도 방향광으로 비춘 분석 구체</label>
+                <div class="sliders light-sliders">
+                  <div class="control">
+                    <div><label for="brdf-roughness">거칠기</label><output for="brdf-roughness" id="brdf-roughness-output"></output></div>
+                    <input id="brdf-roughness" type="range" min="0.08" max="1" step="0.01" value="0.35" />
+                  </div>
+                  <div class="control">
+                    <div><label for="brdf-metalness">금속성</label><output for="brdf-metalness" id="brdf-metalness-output"></output></div>
+                    <input id="brdf-metalness" type="range" min="0" max="1" step="0.01" value="0.65" />
+                  </div>
+                </div>
+                <label class="select-control" for="brdf-component">표시 성분</label>
+                <select id="brdf-component"><option value="0">확산 + 반사</option><option value="1">확산만</option><option value="2">반사만</option></select>
+              </details>
               <button id="reset-light" class="reset-button" type="button">조명 초기화</button>
             </section>
 
@@ -221,6 +271,53 @@
               </div>
               <label class="toggle-control"><input id="show-floor" type="checkbox" /> 바닥 프록시 표시 (0.5 m 격자)</label>
               <button id="reset-calibration" class="reset-button" type="button">보정 초기화</button>
+            </details>
+            <details id="performance-panel" class="tool-section disclosure">
+              <summary>성능 실험</summary>
+              <p class="section-description">측정 중에는 가구 3개와 카메라 회전을 고정한 실험 장면을 사용합니다. 끝나면 기존 배치로 돌아갑니다.</p>
+              <label class="select-control" for="panorama-quality">배경 해상도</label>
+              <select id="panorama-quality">
+                <option value="4k">4K · 4096 × 2048</option>
+                <option value="1k">1K · 1024 × 512</option>
+              </select>
+              <label class="select-control" for="render-pixel-ratio">내부 픽셀 비율</label>
+              <select id="render-pixel-ratio">
+                <option value="device">기기 기본값 · 최대 1×</option>
+                <option value="adaptive">적응형 · 조작 중에만 낮춤</option>
+                <option value="0.75">0.75×</option>
+                <option value="1">1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+              <label class="select-control" for="model-variant">GLB 형식 · 새 배치와 실험</label>
+              <select id="model-variant">
+                <option value="original">원본 GLB</option>
+                <option value="optimized">Meshopt + KTX2 GLB</option>
+              </select>
+              <dl class="perf-stats">
+                <dt>FPS · 최근 실험</dt><dd id="stat-fps">—</dd>
+                <dt>프레임 간격 · 최근 실험</dt><dd id="stat-frame">—</dd>
+                <dt>드로 콜 · 마지막 렌더</dt><dd id="stat-draws">—</dd>
+                <dt>삼각형 · 마지막 렌더</dt><dd id="stat-triangles">—</dd>
+                <dt>실제 렌더 해상도</dt><dd id="stat-size">—</dd>
+                <dt>CPU 제출 시간</dt><dd id="stat-cpu">—</dd>
+                <dt>배경 다운로드·디코드</dt><dd id="stat-background">—</dd>
+                <dt>환경광·SH 준비</dt><dd id="stat-environment">—</dd>
+                <dt>최근 가구 로딩</dt><dd id="stat-model">—</dd>
+              </dl>
+              <div class="perf-buttons">
+                <button id="measure-current" class="reset-button" type="button" disabled>현재 설정 측정</button>
+                <button id="measure-suite" class="reset-button" type="button" disabled>4개 설정 비교</button>
+                <button id="measure-stop" class="reset-button" type="button" disabled>중단</button>
+                <button id="measure-export" class="reset-button" type="button" disabled>결과 JSON 저장</button>
+              </div>
+              <p id="measure-status" class="section-description" aria-live="polite">정지 상태에서는 FPS를 계산하지 않습니다.</p>
+              <div class="perf-results" tabindex="0" aria-label="성능 실험 결과 표">
+                <table class="data-table">
+                  <thead><tr><th scope="col">설정</th><th scope="col">FPS</th><th scope="col">평균 ms</th><th scope="col">P95 ms</th><th scope="col">CPU ms</th><th scope="col">콜</th><th scope="col">삼각형</th><th scope="col">픽셀</th><th scope="col">HDR ms</th><th scope="col">GLB ms</th><th scope="col">GLB MB</th></tr></thead>
+                  <tbody id="performance-results"></tbody>
+                </table>
+              </div>
             </details>
           </aside>
         </div>

@@ -4,6 +4,7 @@ export function assetUrl(path) {
 
 export const roomPreset = {
   background: 'hdri/lebombo_4k.hdr',
+  backgroundLow: 'hdri/lebombo_1k.hdr',
   environment: 'hdri/lebombo_1k.hdr',
   heading: 25,
   cameraHeight: 1.55,
@@ -18,7 +19,11 @@ export const roomPreset = {
 };
 
 export const furnitureCatalog = [
-  { id: 'armchair', name: '모던 암체어', icon: '▰', targetHeight: 1.0, url: assetUrl('furniture/modern_arm_chair_01.glb') },
-  { id: 'coffee-table', name: '커피 테이블', icon: '▱', targetHeight: 0.6, url: assetUrl('furniture/modern_coffee_table_01.glb') },
-  { id: 'side-table', name: '사이드 테이블', icon: '▣', targetHeight: 0.45, url: assetUrl('furniture/side_table_01.glb') },
-];
+  { id: 'armchair', name: '모던 암체어', icon: '▰', targetHeight: 1.0, file: 'modern_arm_chair_01.glb' },
+  { id: 'coffee-table', name: '커피 테이블', icon: '▱', targetHeight: 0.6, file: 'modern_coffee_table_01.glb' },
+  { id: 'side-table', name: '사이드 테이블', icon: '▣', targetHeight: 0.45, file: 'side_table_01.glb' },
+].map((item) => ({
+  ...item,
+  url: assetUrl(`furniture/${item.file}`),
+  optimized: assetUrl(`furniture-optimized/${item.file}`),
+}));

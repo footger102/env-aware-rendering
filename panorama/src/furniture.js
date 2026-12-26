@@ -1,40 +1,7 @@
-import { Box3, Box3Helper, Color, Group, MathUtils, Plane, Raycaster, Vector2, Vector3 } from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Box3, Box3Helper, Color, MathUtils, Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { instantiateModel } from './models.js';
 import { furnitureCatalog } from './scene-config.js';
 import { updateRange } from './ui.js';
-
-function makeModelCache() {
-  const loader = new GLTFLoader();
-  const cache = new Map();
-  return (definition) => {
-    if (!cache.has(definition.id)) {
-      const pending = loader.loadAsync(definition.url).then(({ scene }) => {
-        const bounds = new Box3().setFromObject(scene);
-        const height = bounds.max.y - bounds.min.y;
-        if (bounds.isEmpty() || height <= 0) throw new Error('모델의 크기를 확인할 수 없습니다.');
-        const offset = bounds.getCenter(new Vector3()).negate();
-        offset.y = -bounds.min.y;
-        return { scene, offset, baseScale: definition.targetHeight / height };
-      }).catch((error) => {
-        cache.delete(definition.id); // Allow the next catalog click to retry.
-        throw error;
-      });
-      cache.set(definition.id, pending);
-    }
-    return cache.get(definition.id);
-  };
-}
-
-function instantiateModel(model) {
-  // Recenter the instance's pivot without editing shared geometry or materials.
-  const base = new Group();
-  const offset = new Group();
-  offset.position.copy(model.offset);
-  offset.add(model.scene.clone(true));
-  base.add(offset);
-  base.scale.setScalar(model.baseScale);
-  return base;
-}
 
 function makeGhost(group) {
   const ghosts = new Map();
@@ -54,7 +21,7 @@ function makeGhost(group) {
   return () => { for (const material of ghosts.values()) material.dispose(); };
 }
 
-export function createFurnitureManager({ scene, camera, canvas, floor, controls, shadows, invalidate, setStatus, readyHint }) {
+export function createFurnitureManager({ scene, camera, canvas, floor, controls, shadows, models, invalidate, setStatus, readyHint }) {
   const catalog = document.querySelector('#furniture-catalog');
   const placedList = document.querySelector('#placed-list');
   const selectedPanel = document.querySelector('#selected-panel');
@@ -63,7 +30,7 @@ export function createFurnitureManager({ scene, camera, canvas, floor, controls,
   const modeEdit = document.querySelector('#mode-edit');
   const rotationInput = document.querySelector('#rotation');
   const scaleInput = document.querySelector('#object-scale');
-  const modelFor = makeModelCache();
+  const variant = document.querySelector('#model-variant');
   const placed = new Map();
   const raycaster = new Raycaster();
   const pointer = new Vector2();
@@ -112,11 +79,11 @@ export function createFurnitureManager({ scene, camera, canvas, floor, controls,
     clearPlacement();
     const request = { definition };
     placement = request;
-    button.setAttribute('aria-pressed', 'true');
+    button?.setAttribute('aria-pressed', 'true');
     setMode('place');
     setStatus(`${definition.name} 모델을 불러오는 중…`);
     try {
-      const model = await modelFor(definition);
+      const model = await models.get(definition, variant.value);
       if (placement !== request) return;
       request.model = model;
       request.preview = instantiateModel(model);
@@ -235,9 +202,19 @@ export function createFurnitureManager({ scene, camera, canvas, floor, controls,
       placement.preview.position.copy(point);
       placement.preview.visible = true;
       invalidate();
+    }
+  });
+  canvas.addEventListener('pointerleave', hidePreview);
+
+  // Continue tracking a pressed pointer if the browser revokes capture.
+  // Capture still routes outside-canvas drags, but window events are the
+  // fallback for browsers that release capture in the middle of a gesture.
+  window.addEventListener('pointermove', (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (!(event.buttons & 1)) {
+      stopDrag();
       return;
     }
-    if (drag?.id !== event.pointerId) return;
     const point = screenRay(event).intersectPlane(drag.plane, dragPoint);
     if (!point) return;
     const { minX, maxX, minZ, maxZ } = floor.bounds;
@@ -245,15 +222,12 @@ export function createFurnitureManager({ scene, camera, canvas, floor, controls,
     drag.item.group.position.z = MathUtils.clamp(point.z + drag.z, minZ, maxZ);
     transform(drag.item);
   });
-  canvas.addEventListener('pointerleave', hidePreview);
   function finishDrag(event) {
     if (drag?.id === event.pointerId) stopDrag();
   }
-  canvas.addEventListener('pointerup', finishDrag);
-  canvas.addEventListener('pointercancel', finishDrag);
-  canvas.addEventListener('lostpointercapture', (event) => {
-    if (drag?.id === event.pointerId && !canvas.hasPointerCapture(event.pointerId)) drag = null;
-  });
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+  window.addEventListener('blur', stopDrag);
   canvas.addEventListener('pointerdown', (event) => {
     if (mode === 'view' || event.button !== 0 || !event.isPrimary) return;
     const ray = screenRay(event);
@@ -351,6 +325,28 @@ export function createFurnitureManager({ scene, camera, canvas, floor, controls,
   setMode('view');
 
   return {
+    beginPlacement,
+    suspendStage() {
+      stopDrag();
+      const preview = placement?.preview;
+      const previewWasVisible = preview?.visible;
+      const outlineWasVisible = outline.visible;
+      if (preview) preview.visible = false;
+      outline.visible = false;
+      for (const { group } of placed.values()) {
+        group.visible = false;
+        shadows.removeCaster(group);
+      }
+      return () => {
+        if (preview && placement?.preview === preview) preview.visible = previewWasVisible;
+        outline.visible = outlineWasVisible;
+        for (const { group } of placed.values()) {
+          group.visible = true;
+          shadows.addCaster(group);
+        }
+        invalidate();
+      };
+    },
     updateFloorHeight() {
       for (const item of placed.values()) transform(item);
       if (placement?.preview) placement.preview.position.y = floor.height;

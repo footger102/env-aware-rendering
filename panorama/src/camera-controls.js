@@ -46,8 +46,12 @@ export function createPanoramaControls(camera, canvas, fovInput, defaults, inval
     canvas.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
   });
-  canvas.addEventListener('pointermove', (event) => {
+  window.addEventListener('pointermove', (event) => {
     if (drag?.id !== event.pointerId) return;
+    if (!(event.buttons & 1)) {
+      releaseDrag();
+      return;
+    }
     // Grab the image and rotate around its capture center; never orbit a target.
     rotate((event.clientX - drag.x) * dragSensitivity, (event.clientY - drag.y) * dragSensitivity);
     drag.x = event.clientX;
@@ -56,11 +60,9 @@ export function createPanoramaControls(camera, canvas, fovInput, defaults, inval
   function finishDrag(event) {
     if (drag?.id === event.pointerId) releaseDrag();
   }
-  canvas.addEventListener('pointerup', finishDrag);
-  canvas.addEventListener('pointercancel', finishDrag);
-  canvas.addEventListener('lostpointercapture', (event) => {
-    if (drag?.id === event.pointerId && !canvas.hasPointerCapture(event.pointerId)) drag = null;
-  });
+  window.addEventListener('pointerup', finishDrag);
+  window.addEventListener('pointercancel', finishDrag);
+  window.addEventListener('blur', releaseDrag);
   canvas.addEventListener('wheel', (event) => {
     if (!enabled || event.ctrlKey) return;
     event.preventDefault();
