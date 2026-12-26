@@ -538,7 +538,8 @@ async function startScene() {
     onDirty: requestRender,
     maxStdDev: Math.sqrt(8),
     sortRadial: true,
-    lodSplatCount: 1_000_000,
+    lodSplatCount: 160_000,
+    lodRaycast: 0, // Placement uses the ground plane and furniture meshes.
   });
   scene.add(spark);
 
@@ -552,10 +553,12 @@ async function startScene() {
 
   room = new SplatMesh({
     url: scenePreset.splatUrl,
+    lod: true,
+    nonLod: true, // Keep the original bounds for camera framing and furniture placement.
     onProgress: (event) => {
       if (event.lengthComputable && event.total > 0) {
         const percent = Math.round((event.loaded / event.total) * 100);
-        setStatus(`실내 3DGS 장면 불러오는 중 · ${percent}%`);
+        setStatus(percent < 100 ? `실내 3DGS 장면 불러오는 중 · ${percent}%` : '실내 3DGS 렌더링 준비 중…');
       } else {
         setStatus('실내 3DGS 장면 불러오는 중…');
       }
@@ -591,7 +594,7 @@ async function startScene() {
   controls.update();
   controls.saveState();
 
-  document.querySelector('#splat-count').textContent = `${scenePreset.splatCount.toLocaleString('ko-KR')} splats · Y-up / m`;
+  document.querySelector('#splat-count').textContent = `원본 ${scenePreset.splatCount.toLocaleString('ko-KR')} splats · Y-up / m`;
   applyLightingDefaults(ambientLight, keyLight);
   setupFurnitureEvents(ambientLight, keyLight);
 
